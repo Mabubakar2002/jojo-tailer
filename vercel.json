@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/api.php", "destination": "/api/index.js" },
+    { "source": "/track.php", "destination": "/api/track.js" },
+    { "source": "/", "destination": "/index.html" }
+  ]
+}

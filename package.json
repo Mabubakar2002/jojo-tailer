@@ -1,0 +1,9 @@
+{
+  "name": "tailorpro-pk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TailorPro PK - Offline-first Tailor Management & Live QR Tracking System",
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
