@@ -1,10 +1,9 @@
-const CACHE_NAME = 'tailorpro-pk-offline-v1';
+const CACHE_NAME = 'tailorpro-pk-offline-v2';
 const APP_SHELL = [
   './',
-  './index.php',
   './index.html',
   './style.css?v=2',
-  './app.js?v=19',
+  './app.js?v=20',
   './manifest.json'
 ];
 
@@ -27,8 +26,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
-  // Never cache API calls or external QR images — always try network
-  if (url.pathname.endsWith('/api.php') || url.pathname.endsWith('/track.php') || url.origin !== self.location.origin) {
+  // Never cache API calls or tracking pages or external QR images — always try network
+  if (url.pathname.startsWith('/api') || url.pathname.endsWith('/api.php') || url.pathname.endsWith('/track.php') || url.origin !== self.location.origin) {
     return;
   }
 

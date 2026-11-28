@@ -13,6 +13,6 @@ require_once __DIR__ . '/config.php';
 </head>
 <body>
   <div id="root"></div>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

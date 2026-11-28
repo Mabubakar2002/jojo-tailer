@@ -510,9 +510,13 @@ function esc(s) {
   }[x]));
 }
 
+const IS_LOCAL_PHP = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const API_URL = IS_LOCAL_PHP ? 'api.php' : '/api';
+const TRACK_PAGE = IS_LOCAL_PHP ? 'track.php' : 'api/track';
+
 function getTrackUrl(orderNo) {
   const base = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
-  return `${base}track.php?order=${encodeURIComponent(orderNo)}`;
+  return `${base}${TRACK_PAGE}?order=${encodeURIComponent(orderNo)}`;
 }
 
 function qrImageUrl(text) {
@@ -520,7 +524,7 @@ function qrImageUrl(text) {
 }
 
 async function apiGet(action) {
-  const res = await fetch(`api.php?action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
+  const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
     headers: { Accept: 'application/json' },
     cache: 'no-store',
     credentials: 'same-origin'
@@ -531,7 +535,7 @@ async function apiGet(action) {
 }
 
 async function apiPost(action, payload = {}) {
-  const res = await fetch(`api.php?action=${encodeURIComponent(action)}`, {
+  const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'same-origin',
