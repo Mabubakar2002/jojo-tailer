@@ -183,7 +183,7 @@ foreach ($history as $h) {
 
   <footer class="watermark">
     <?= esc($shop['shop_name']) ?> · <?= esc($shop['phone']) ?> · <?= esc($shop['location']) ?><br>
-    <span>Watermark: <strong>Developed by AUMIF Developer</strong></span>
+    <span><strong>Developed by AUMIF Developer</strong></span>
   </footer>
 </body>
 </html>

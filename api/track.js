@@ -177,7 +177,7 @@ module.exports = async function handler(req, res) {
   </div>
   <footer class="watermark">
     ${esc(shop.shop_name)} · ${esc(shop.phone)} · ${esc(shop.location)}<br>
-    <span>Watermark: <strong>Developed by AUMIF Developer</strong></span>
+    <span><strong>Developed by AUMIF Developer</strong></span>
   </footer>
 </body>
 </html>`;
