@@ -187,7 +187,7 @@ function nowTimeStr() {
 
 const MEASUREMENT_KEYS = [
   'lambai', 'teera', 'chest', 'waist', 'hip',
-  'shoulder', 'sleeve', 'collar', 'shalwar_length', 'shalwar_paincha'
+  'shoulder', 'sleeve', 'collar', 'shalwar_length', 'shalwar_paincha', 'silai'
 ];
 
 function cleanMeasurements(obj) {

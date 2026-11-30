@@ -271,7 +271,7 @@ try {
 
         $measurements = is_array($body['measurements'] ?? null) ? $body['measurements'] : [];
         $cleanMeasurements = [];
-        foreach (['lambai', 'teera', 'chest', 'waist', 'hip', 'shoulder', 'sleeve', 'collar', 'shalwar_length', 'shalwar_paincha'] as $k) {
+        foreach (['lambai', 'teera', 'chest', 'waist', 'hip', 'shoulder', 'sleeve', 'collar', 'shalwar_length', 'shalwar_paincha', 'silai'] as $k) {
             $cleanMeasurements[$k] = trim((string)($measurements[$k] ?? ''));
         }
         $measurementsJson = json_encode($cleanMeasurements, JSON_UNESCAPED_UNICODE);
@@ -396,7 +396,7 @@ try {
         $measurementsJson = $existing['measurements'];
         if ($measurements !== null) {
             $cleanMeasurements = [];
-            foreach (['lambai', 'teera', 'chest', 'waist', 'hip', 'shoulder', 'sleeve', 'collar', 'shalwar_length', 'shalwar_paincha'] as $k) {
+            foreach (['lambai', 'teera', 'chest', 'waist', 'hip', 'shoulder', 'sleeve', 'collar', 'shalwar_length', 'shalwar_paincha', 'silai'] as $k) {
                 $cleanMeasurements[$k] = trim((string)($measurements[$k] ?? ''));
             }
             $measurementsJson = json_encode($cleanMeasurements, JSON_UNESCAPED_UNICODE);
@@ -701,7 +701,7 @@ try {
 
                     $measurements = is_array($p['measurements'] ?? null) ? $p['measurements'] : [];
                     $cleanM = [];
-                    foreach (['lambai', 'teera', 'chest', 'waist', 'hip', 'shoulder', 'sleeve', 'collar', 'shalwar_length', 'shalwar_paincha'] as $k) {
+                    foreach (['lambai', 'teera', 'chest', 'waist', 'hip', 'shoulder', 'sleeve', 'collar', 'shalwar_length', 'shalwar_paincha', 'silai'] as $k) {
                         $cleanM[$k] = trim((string)($measurements[$k] ?? ''));
                     }
                     $mJson = json_encode($cleanM, JSON_UNESCAPED_UNICODE);
@@ -829,7 +829,7 @@ try {
                         $mJson = $row['measurements'];
                         if (is_array($p['measurements'] ?? null)) {
                             $cleanM = [];
-                            foreach (['lambai', 'teera', 'chest', 'waist', 'hip', 'shoulder', 'sleeve', 'collar', 'shalwar_length', 'shalwar_paincha'] as $k) {
+                            foreach (['lambai', 'teera', 'chest', 'waist', 'hip', 'shoulder', 'sleeve', 'collar', 'shalwar_length', 'shalwar_paincha', 'silai'] as $k) {
                                 $cleanM[$k] = trim((string)($p['measurements'][$k] ?? ''));
                             }
                             $mJson = json_encode($cleanM, JSON_UNESCAPED_UNICODE);

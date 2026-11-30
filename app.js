@@ -393,6 +393,15 @@ const MEASUREMENT_FIELDS = [
   { key: 'shalwar_paincha', en: 'Shalwar Paincha / Bottom', ur: 'شلوار پانچہ' }
 ];
 
+function silaiSelectOptions(selected = 'Single Silai') {
+  const val = selected || 'Single Silai';
+  const opts = [
+    { value: 'Single Silai', en: 'Single Silai', ur: 'سنگل سلائی (Single Silai)' },
+    { value: 'Double Silai', en: 'Double Silai', ur: 'ڈبل سلائی (Double Silai)' }
+  ];
+  return opts.map(o => `<option value="${o.value}" ${o.value === val ? 'selected' : ''}>${lang === 'ur' ? o.ur : o.en}</option>`).join('');
+}
+
 const GARMENT_OPTIONS = [
   { value: 'Shalwar Kameez', en: 'Shalwar Kameez', ur: 'شلوار قمیض' },
   { value: 'Pant Shirt', en: 'Pant Shirt', ur: 'پینٹ شرٹ' },
@@ -504,7 +513,34 @@ const T = {
 };
 
 function t(k) { return (T[lang] || T.en)[k] || k; }
-function money(n) { return 'Rs. ' + Number(n || 0).toLocaleString(); }
+function L(en, ur) { return lang === 'ur' ? ur : en; }
+function trStatus(st) {
+  if (lang !== 'ur') return st || '';
+  const map = {
+    'Booked': 'بک ہوا',
+    'Start': 'کام شروع',
+    'Cutting': 'کٹنگ',
+    'Stitching': 'سلائی',
+    'Press': 'استری',
+    'Ready for Collect': 'تیار برائے وصولی',
+    'Ready': 'تیار برائے وصولی',
+    'Delivered': 'ڈیلیور ہو چکا',
+    'Pending Admin': 'ایڈمن منظوری زیر التواء'
+  };
+  return map[st] || st || '';
+}
+function trGarment(item) {
+  if (lang !== 'ur') return item || '';
+  const found = GARMENT_OPTIONS.find(g => g.value === item);
+  return found ? found.ur : (item || '');
+}
+function trSilai(val) {
+  if (lang !== 'ur') return val || '—';
+  if (val === 'Single Silai') return 'سنگل سلائی';
+  if (val === 'Double Silai') return 'ڈبل سلائی';
+  return val || '—';
+}
+function money(n) { return (lang === 'ur' ? 'روپے ' : 'Rs. ') + Number(n || 0).toLocaleString(); }
 function today() { return new Date().toISOString().slice(0, 10); }
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, x => ({
@@ -823,10 +859,14 @@ function createDesignUploader(boxEl, initialImages = []) {
 
 function renderMeasurementsChips(m) {
   const obj = m || {};
-  return `<div class="measure-grid">${MEASUREMENT_FIELDS.map(f => {
-    const val = obj[f.key];
-    return `<div class="measure-chip"><span>${esc(lang === 'ur' ? f.ur : f.en)}</span><strong style="${val ? '' : 'color:#94a3b8;font-weight:500'}">${esc(val || '—')}</strong></div>`;
-  }).join('')}</div>`;
+  const silaiVal = obj.silai || '';
+  return `<div class="measure-grid">
+    ${MEASUREMENT_FIELDS.map(f => {
+      const val = obj[f.key];
+      return `<div class="measure-chip"><span>${esc(lang === 'ur' ? f.ur : f.en)}</span><strong style="${val ? '' : 'color:#94a3b8;font-weight:500'}">${esc(val || '—')}</strong></div>`;
+    }).join('')}
+    <div class="measure-chip" style="background:#f0fdfa;border-color:#99f6e4"><span>${L('Silai Type', 'سلائی کی قسم')}</span><strong style="color:#0f766e">${esc(trSilai(silaiVal))}</strong></div>
+  </div>`;
 }
 
 // ==================== QR MODAL ====================
@@ -1017,14 +1057,14 @@ function bindMobileDrawer() {
 
 // ==================== WORKER PORTAL ====================
 function renderWorkerShell() {
-  document.body.classList.toggle('rtl', lang === 'ur');
+  document.body.classList.remove('rtl');
   document.documentElement.lang = lang;
   const s = state.shop;
 
   document.querySelector('#root').innerHTML = `
     <div class="mobile-topbar">
       <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">☰</button>
-      <div class="mobile-title">${esc(s.shop_name)} · Worker</div>
+      <div class="mobile-title">${esc(s.shop_name)} · ${L('Worker', 'ورکر')}</div>
       <button class="mobile-menu-btn" id="mobileLangQuick" style="font-size:13px">${lang === 'en' ? 'اردو' : 'EN'}</button>
     </div>
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
@@ -1034,7 +1074,7 @@ function renderWorkerShell() {
           <div class="brand">${esc(s.logo_text || '✂')} <span>${esc(s.shop_name)}</span></div>
           <button class="drawer-close" id="drawerCloseBtn">✕</button>
         </div>
-        <div class="role-tag">Worker Portal</div>
+        <div class="role-tag">${L('Worker Portal', 'ورکر پورٹل')}</div>
         <nav>
           <button class="nav ${workerTab === 'desk' ? 'active' : ''}" data-wtab="desk"><span>${t('workerDesk')}</span></button>
           <button class="nav ${workerTab === 'orders' ? 'active' : ''}" data-wtab="orders"><span>${t('workerOrders')} (${state.orders.filter(o => o.status !== 'Pending Admin').length})</span></button>
@@ -1141,6 +1181,9 @@ function renderWorkerDesk() {
               <input class="input" name="m_${f.key}" value="${esc(mData[f.key] || '')}" placeholder="${esc(lang === 'ur' ? f.en : f.ur)}">
             </label>
           `).join('')}
+          <label>${lang === 'ur' ? 'سلائی کی قسم (Single / Double)' : 'Silai Type (Single / Double)'}
+            <select class="input" name="m_silai">${silaiSelectOptions(mData.silai || 'Single Silai')}</select>
+          </label>
         </div>
 
         <h3>${t('paymentTitle')} <small class="muted" style="font-weight:500">(${lang === 'ur' ? 'اگر پیمنٹ خالی چھوڑیں تو ایڈمن کو الرٹ چلا جائے گا' : 'Optional — leave empty to send Payment Alert to Admin'})</small></h3>
@@ -1249,7 +1292,7 @@ function renderWorkerDesk() {
     e.preventDefault();
     const fd = Object.fromEntries(new FormData(e.target));
     const finalItem = fd.item === 'Other' ? (fd.itemCustom || 'Custom Garment').trim() : fd.item;
-    const measurements = {};
+    const measurements = { silai: fd.m_silai || 'Single Silai' };
     MEASUREMENT_FIELDS.forEach(f => { measurements[f.key] = fd['m_' + f.key] || ''; });
 
     try {
@@ -1349,20 +1392,20 @@ function renderWorkerOrdersList() {
         <div class="order-card" data-oid="${Number(o.id)}">
           <div class="order-card-top">
             <div>
-              <h3>${esc(c.name || 'Customer')}</h3>
+              <h3>${esc(c.name || L('Customer', 'کسٹمر'))}</h3>
               <div class="muted" style="font-size:12px">${esc(c.phone || '-')} · <strong>${esc(o.orderNo)}</strong></div>
             </div>
-            <span class="${statusPillClass(o.status)}">${esc(o.status)}</span>
+            <span class="${statusPillClass(o.status)}">${esc(trStatus(o.status))}</span>
           </div>
           <div class="order-card-meta">
-            <div>Garment: <strong>${esc(o.item)}</strong> × ${Number(o.qty || 1)}</div>
-            <div>Delivery: <strong>${esc(o.delivery || 'TBD')}</strong></div>
-            <div>Naap Taken By: <strong>${esc(o.bookedByWorker || 'Admin')}</strong></div>
-            <div>Work Started By: <strong>${esc(o.assignedWorker || 'Not started yet')}</strong></div>
-            ${Array.isArray(o.designImages) && o.designImages.length ? `<div style="color:#0f766e;font-weight:700">Design Photos: ${o.designImages.length} attached</div>` : ''}
+            <div>${L('Garment', 'لباس')}: <strong>${esc(trGarment(o.item))}</strong> × ${Number(o.qty || 1)}</div>
+            <div>${L('Delivery', 'ڈیلیوری')}: <strong>${esc(o.delivery || L('TBD', 'طے ہونا باقی'))}</strong></div>
+            <div>${L('Naap Taken By', 'ناپ لینے والا')}: <strong>${esc(o.bookedByWorker || L('Admin', 'ایڈمن'))}</strong></div>
+            <div>${L('Work Started By', 'کام شروع کرنے والا')}: <strong>${esc(o.assignedWorker || L('Not started yet', 'ابھی شروع نہیں ہوا'))}</strong></div>
+            ${Array.isArray(o.designImages) && o.designImages.length ? `<div style="color:#0f766e;font-weight:700">${L('Design Photos', 'ڈیزائن تصاویر')}: ${o.designImages.length}</div>` : ''}
           </div>
           <div style="font-size:12px;color:#0f766e;font-weight:700;padding-top:6px;border-top:1px solid #edf1f4">
-            Click card to start / update steps →
+            ${L('Click card to start / update steps →', 'کام شروع / اپڈیٹ کرنے کے لیے کلک کریں →')}
           </div>
         </div>
       `;
@@ -1387,58 +1430,58 @@ function openWorkerOrderModal(orderId, savedMessage = '') {
   const m = modal(`
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
       <div>
-        <h2 style="margin:0">${esc(cust.name || 'Customer')} · ${esc(order.orderNo)}</h2>
-        <div class="muted" style="font-size:13px">${esc(cust.phone || '-')} · ${esc(order.item)} × ${Number(order.qty || 1)} · Delivery: ${esc(order.delivery || 'TBD')}</div>
+        <h2 style="margin:0">${esc(cust.name || L('Customer', 'کسٹمر'))} · ${esc(order.orderNo)}</h2>
+        <div class="muted" style="font-size:13px">${esc(cust.phone || '-')} · ${esc(trGarment(order.item))} × ${Number(order.qty || 1)} · ${L('Delivery', 'ڈیلیوری')}: ${esc(order.delivery || L('TBD', 'طے ہونا باقی'))}</div>
       </div>
-      <span class="${statusPillClass(order.status)}">${esc(order.status)}</span>
+      <span class="${statusPillClass(order.status)}">${esc(trStatus(order.status))}</span>
     </div>
 
     ${savedMessage ? `<div class="selected-banner" style="margin-top:12px"><span>${esc(savedMessage)}</span></div>` : ''}
 
-    <h3>Measurements</h3>
+    <h3>${L('Measurements', 'ناپ کی تفصیل')}</h3>
     ${renderMeasurementsChips(order.measurements)}
-    ${Array.isArray(order.designImages) && order.designImages.length ? `<h3>Design Reference Images (Tap to Zoom)</h3>${renderDesignGallery(order.designImages)}` : ''}
-    ${order.notes ? `<p style="font-size:13px"><strong>Notes:</strong> ${esc(order.notes)}</p>` : ''}
+    ${Array.isArray(order.designImages) && order.designImages.length ? `<h3>${L('Design Reference Images (Tap to Zoom)', 'ڈیزائن تصاویر (بڑی دیکھنے کے لیے کلک کریں)')}</h3>${renderDesignGallery(order.designImages)}` : ''}
+    ${order.notes ? `<p style="font-size:13px"><strong>${L('Notes', 'نوٹس')}:</strong> ${esc(order.notes)}</p>` : ''}
 
     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin-top:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px">
-      <div><strong>Naap Taken By (ناپ لینے والا):</strong> <span style="color:#0f766e;font-weight:700">${esc(order.bookedByWorker || 'Admin')}</span> <small class="muted">(Read-only)</small></div>
-      <div><strong>Work Started By (کام کرنے والا):</strong> <span style="color:#0f2f2f;font-weight:700">${esc(order.assignedWorker || 'Not started yet')}</span></div>
+      <div><strong>${L('Naap Taken By', 'ناپ لینے والا')}:</strong> <span style="color:#0f766e;font-weight:700">${esc(order.bookedByWorker || L('Admin', 'ایڈمن'))}</span> <small class="muted">(${L('Read-only', 'تبدیل نہیں ہو سکتا')})</small></div>
+      <div><strong>${L('Work Started By', 'کام شروع کرنے والا')}:</strong> <span style="color:#0f2f2f;font-weight:700">${esc(order.assignedWorker || L('Not started yet', 'ابھی شروع نہیں ہوا'))}</span></div>
     </div>
 
     <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:14px;padding:14px;margin-top:14px">
       <label style="display:grid;gap:6px;font-size:13px;font-weight:700;color:#0f2f2f">
-        Work Start Karne Wale Worker Ka Name (Apna naam likh kar Start karein) *
-        <input class="input" id="stepWorkerName" value="${esc(order.assignedWorker || '')}" placeholder="Apna naam likhein (e.g. Bilal, Usman)">
+        ${L('Worker Name (Enter your name to Start / Update)', 'کام شروع کرنے والے ورکر کا نام (اپنا نام لکھ کر شروع کریں)')} *
+        <input class="input" id="stepWorkerName" value="${esc(order.assignedWorker || '')}" placeholder="${L('Enter your name (e.g. Bilal, Usman)', 'اپنا نام لکھیں (مثلاً بلال، عثمان)')}">
       </label>
 
-      <h3 style="margin:14px 0 6px">Step-by-Step Progress (Click step button as work progresses)</h3>
+      <h3 style="margin:14px 0 6px">${L('Step-by-Step Progress (Click step button)', 'مرحلہ وار کام (بٹن پر کلک کریں)')}</h3>
       <div class="stage-bar">
         ${WORK_STAGES.map((st, idx) => {
           const cls = currentIdx === idx ? 'active' : (currentIdx > idx ? 'done' : '');
           return `<button type="button" class="stage-btn ${cls}" data-stage="${st.key}">
-            <span>${st.en}</span>
-            <small style="opacity:.85">${st.ur}</small>
+            <span>${lang === 'ur' ? st.ur : st.en}</span>
+            <small style="opacity:.85">${lang === 'ur' ? st.en : st.ur}</small>
           </button>`;
         }).join('')}
       </div>
 
       <label style="display:grid;gap:5px;font-size:12px;font-weight:600;color:#334155;margin-top:8px">
-        Optional Customer-Visible Note (Shown when customer scans QR)
-        <input class="input" id="stepPublicComment" value="${esc(order.publicComment || '')}" placeholder="e.g. Stitching almost complete, ready by evening">
+        ${L('Optional Customer-Visible Note (Shown on QR Tracking)', 'کسٹمر کے لیے پیغام (اختیاری — QR ٹریکنگ پر نظر آئے گا)')}
+        <input class="input" id="stepPublicComment" value="${esc(order.publicComment || '')}" placeholder="${L('e.g. Stitching almost complete, ready by evening', 'مثلاً سلائی تقریباً مکمل ہے، شام تک تیار ہو جائے گا')}">
       </label>
     </div>
 
     ${Array.isArray(order.stageHistory) && order.stageHistory.length ? `
-      <h3>Activity Log</h3>
+      <h3>${L('Activity Log', 'کام کی ہسٹری')}</h3>
       <div style="font-size:12px;color:#475569;display:grid;gap:4px">
-        ${order.stageHistory.map(h => `<div>• <strong>${esc(h.stage)}</strong> by <strong>${esc(h.worker)}</strong> (${esc(h.time)})</div>`).join('')}
+        ${order.stageHistory.map(h => `<div>• <strong>${esc(trStatus(h.stage))}</strong> — <strong>${esc(h.worker)}</strong> (${esc(h.time)})</div>`).join('')}
       </div>
     ` : ''}
 
     <div class="toolbar">
-      <button class="secondary" id="modalQrBtn">Show QR Code</button>
-      <a class="secondary" href="${esc(getTrackUrl(order.orderNo))}" target="_blank" style="text-decoration:none">Open Live Tracking</a>
-      <button class="input" style="width:auto" onclick="this.closest('.modal').remove()">Close</button>
+      <button class="secondary" id="modalQrBtn">${L('Show QR Code', 'QR کوڈ دیکھیں')}</button>
+      <a class="secondary" href="${esc(getTrackUrl(order.orderNo))}" target="_blank" style="text-decoration:none">${L('Open Live Tracking', 'لائیو ٹریکنگ کھولیں')}</a>
+      <button class="input" style="width:auto" onclick="this.closest('.modal').remove()">${L('Close', 'بند کریں')}</button>
     </div>
   `);
 
@@ -1479,7 +1522,7 @@ function openWorkerOrderModal(orderId, savedMessage = '') {
 
 // ==================== ADMIN PORTAL ====================
 function renderAdminShell() {
-  document.body.classList.toggle('rtl', lang === 'ur');
+  document.body.classList.remove('rtl');
   document.documentElement.lang = lang;
   const s = state.shop;
   const pendingCount = state.orders.filter(o => o.status === 'Pending Admin').length;
@@ -1487,8 +1530,8 @@ function renderAdminShell() {
   document.querySelector('#root').innerHTML = `
     <div class="mobile-topbar">
       <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">☰</button>
-      <div class="mobile-title">${esc(s.shop_name)} · Admin ${pendingCount ? `🔔${pendingCount}` : ''}</div>
-      <button class="mobile-menu-btn" id="mobileNewOrderQuick" style="font-size:13px">+ Order</button>
+      <div class="mobile-title">${esc(s.shop_name)} · ${L('Admin', 'ایڈمن')} ${pendingCount ? `🔔${pendingCount}` : ''}</div>
+      <button class="mobile-menu-btn" id="mobileNewOrderQuick" style="font-size:13px">${L('+ Order', '+ نیا آرڈر')}</button>
     </div>
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <div class="app">
@@ -1497,23 +1540,23 @@ function renderAdminShell() {
           <div class="brand">${esc(s.logo_text || '✂')} <span>${esc(s.shop_name)}</span></div>
           <button class="drawer-close" id="drawerCloseBtn">✕</button>
         </div>
-        <div class="role-tag">Admin: ${esc(state.auth.fullName || 'Admin')}</div>
+        <div class="role-tag">${L('Admin', 'ایڈمن')}: ${esc(state.auth.fullName || 'Admin')}</div>
         <nav>
           <button class="nav ${adminPage === 'dashboard' ? 'active' : ''}" data-apage="dashboard"><span>${t('dashboard')}</span></button>
-          <button class="nav ${adminPage === 'alerts' ? 'active' : ''}" data-apage="alerts">🔔 <span>Payment Alerts ${pendingCount ? `(${pendingCount})` : ''}</span></button>
+          <button class="nav ${adminPage === 'alerts' ? 'active' : ''}" data-apage="alerts">🔔 <span>${t('alerts')} ${pendingCount ? `(${pendingCount})` : ''}</span></button>
           <button class="nav ${adminPage === 'customers' ? 'active' : ''}" data-apage="customers"><span>${t('customers')}</span></button>
           <button class="nav ${adminPage === 'orders' ? 'active' : ''}" data-apage="orders"><span>${t('orders')}</span></button>
           <button class="nav ${adminPage === 'payments' ? 'active' : ''}" data-apage="payments"><span>${t('payments')}</span></button>
           <button class="nav ${adminPage === 'expenses' ? 'active' : ''}" data-apage="expenses"><span>${t('expenses')}</span></button>
           <button class="nav ${adminPage === 'reports' ? 'active' : ''}" data-apage="reports"><span>${t('reports')}</span></button>
           <button class="nav ${adminPage === 'settings' ? 'active' : ''}" data-apage="settings"><span>${t('settings')}</span></button>
-          <button class="nav" id="adminToWorkerBtn"><span>Worker View</span></button>
+          <button class="nav" id="adminToWorkerBtn"><span>${L('Worker View', 'ورکر پینل')}</span></button>
         </nav>
         <div class="sidefoot">
           <span>${getConnectionBadgeText()}</span>
           <div class="sidefoot-row">
-            ${getSyncQueue().length ? `<button id="adminSyncBtn">Sync Now</button>` : ''}
-            <button id="adminSoundBtn">${soundEnabled ? '🔊 Sound On' : '🔇 Muted'}</button>
+            ${getSyncQueue().length ? `<button id="adminSyncBtn">${L('Sync Now', 'ابھی سنک کریں')}</button>` : ''}
+            <button id="adminSoundBtn">${soundEnabled ? L('Sound On', 'آواز آن') : L('Muted', 'آواز بند')}</button>
             <button id="adminLangBtn">${lang === 'en' ? 'اردو' : 'English'}</button>
             <button id="adminLogoutBtn">${t('logout')}</button>
           </div>
@@ -1525,10 +1568,10 @@ function renderAdminShell() {
             <h1>${t(adminPage)}</h1>
             <p>${t('subtitle')}</p>
           </div>
-          <button class="primary" id="adminNewOrderBtn">＋ New Order</button>
+          <button class="primary" id="adminNewOrderBtn">${L('+ New Order', '+ نیا آرڈر')}</button>
         </header>
         <div id="adminContent"></div>
-        <footer class="app-footer">${esc(s.shop_name)} · Connected to MySQL (tailorpro_pk) · <strong>Developed by AUMIF Developer</strong></footer>
+        <footer class="app-footer">${esc(s.shop_name)} · <strong>Developed by AUMIF Developer</strong></footer>
       </main>
     </div>
   `;
@@ -1615,8 +1658,8 @@ function adminOrdersTable(orders, q = '') {
   return `<div class="tablewrap"><table>
     <thead>
       <tr>
-        <th>Order</th><th>Customer</th><th>Garment</th><th>Naap Taken By</th><th>Work Started By</th>
-        <th>Payment</th><th>Delivery</th><th>Status</th><th>Actions</th>
+        <th>${L('Order', 'آرڈر')}</th><th>${L('Customer', 'کسٹمر')}</th><th>${L('Garment', 'لباس')}</th><th>${L('Naap Taken By', 'ناپ لینے والا')}</th><th>${L('Work Started By', 'کام کرنے والا')}</th>
+        <th>${L('Payment', 'رقم')}</th><th>${L('Delivery', 'ڈیلیوری')}</th><th>${L('Status', 'اسٹیٹس')}</th><th>${L('Actions', 'عمل')}</th>
       </tr>
     </thead>
     <tbody>${
@@ -1625,21 +1668,21 @@ function adminOrdersTable(orders, q = '') {
         const bal = Math.max(0, Number(o.total || 0) - Number(o.paid || 0));
         return `<tr>
           <td><strong>${esc(o.orderNo)}</strong></td>
-          <td>${esc(c.name || 'Unknown')}<br><small class="muted">${esc(c.phone || '')}</small></td>
-          <td>${esc(o.item)} × ${Number(o.qty || 1)}${Array.isArray(o.designImages) && o.designImages.length ? `<br><small style="color:#0f766e;font-weight:700">${o.designImages.length} design photo(s)</small>` : ''}</td>
-          <td>${esc(o.bookedByWorker || 'Admin')}</td>
+          <td>${esc(c.name || L('Unknown', 'نامعلوم'))}<br><small class="muted">${esc(c.phone || '')}</small></td>
+          <td>${esc(trGarment(o.item))} × ${Number(o.qty || 1)}${Array.isArray(o.designImages) && o.designImages.length ? `<br><small style="color:#0f766e;font-weight:700">${o.designImages.length} ${L('design photo(s)', 'ڈیزائن تصویر')}</small>` : ''}</td>
+          <td>${esc(o.bookedByWorker || L('Admin', 'ایڈمن'))}</td>
           <td>${esc(o.assignedWorker || '—')}</td>
-          <td>${money(o.total)}<br><small class="muted">Paid: ${money(o.paid)} · Bal: ${money(bal)}</small></td>
+          <td>${money(o.total)}<br><small class="muted">${L('Paid', 'ادا شدہ')}: ${money(o.paid)} · ${L('Bal', 'بقایا')}: ${money(bal)}</small></td>
           <td>${esc(o.delivery || '-')}</td>
-          <td><span class="${statusPillClass(o.status)}">${esc(o.status)}</span></td>
+          <td><span class="${statusPillClass(o.status)}">${esc(trStatus(o.status))}</span></td>
           <td class="actions">
             ${['Ready for Collect', 'Ready'].includes(o.status) ? `
-              <button style="background:#16a34a;color:#fff" onclick="sendWhatsAppReminder(${Number(o.id)})">WhatsApp Reminder</button>
-              <button style="background:#0f766e;color:#fff" onclick="markOrderDelivered(${Number(o.id)})">Delivered</button>
+              <button style="background:#16a34a;color:#fff" onclick="sendWhatsAppReminder(${Number(o.id)})">${L('WhatsApp Reminder', 'واٹس ایپ یاددہانی')}</button>
+              <button style="background:#0f766e;color:#fff" onclick="markOrderDelivered(${Number(o.id)})">${L('Delivered', 'ڈیلیور')}</button>
             ` : ''}
-            <button onclick="viewOrderDetail(${Number(o.id)})">Details</button>
-            <button onclick="showQrModal('${esc(o.orderNo)}')">QR</button>
-            <button class="danger" onclick="adminDeleteOrder(${Number(o.id)})">Del</button>
+            <button onclick="viewOrderDetail(${Number(o.id)})">${L('Details', 'تفصیل')}</button>
+            <button onclick="showQrModal('${esc(o.orderNo)}')">${L('QR', 'کیو آر')}</button>
+            <button class="danger" onclick="adminDeleteOrder(${Number(o.id)})">${L('Del', 'حذف')}</button>
           </td>
         </tr>`;
       }).join('') || `<tr><td colspan="9" class="empty">${t('noData')}</td></tr>`
@@ -1677,9 +1720,9 @@ function renderGarmentDemandSection(orders, title = 'Top Garment / Work Demand')
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         <div>
           <h2 style="margin:0">${esc(title)}</h2>
-          <div class="muted" style="font-size:13px;margin-top:3px">Sab se zyada demand: <strong style="color:#0f766e">${esc(top.name)}</strong> (${top.orders} orders · ${top.suits} suits · ${Math.round((top.suits / Math.max(1, totalSuits)) * 100)}%)</div>
+          <div class="muted" style="font-size:13px;margin-top:3px">${L('Most demanded work', 'سب سے زیادہ ڈیمانڈ')}: <strong style="color:#0f766e">${esc(trGarment(top.name))}</strong> (${top.orders} ${L('orders', 'آرڈرز')} · ${top.suits} ${L('suits', 'سوٹ')} · ${Math.round((top.suits / Math.max(1, totalSuits)) * 100)}%)</div>
         </div>
-        <div class="pill ready">Top Work: ${esc(top.name)}</div>
+        <div class="pill ready">${L('Top Work', 'ٹاپ کام')}: ${esc(trGarment(top.name))}</div>
       </div>
 
       <div style="display:grid;gap:10px;margin-bottom:16px">
@@ -1689,8 +1732,8 @@ function renderGarmentDemandSection(orders, title = 'Top Garment / Work Demand')
           return `
             <div style="border:1px solid #e7edf1;border-radius:12px;padding:10px 14px;background:${idx === 0 ? '#f0fdfa' : '#fff'}">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin-bottom:6px">
-                <div><strong>#${idx + 1} ${esc(g.name)}</strong></div>
-                <div class="muted">${g.orders} order(s) · <strong>${g.suits} suit(s)</strong> (${pct}%) · <strong>${money(g.revenue)}</strong></div>
+                <div><strong>#${idx + 1} ${esc(trGarment(g.name))}</strong></div>
+                <div class="muted">${g.orders} ${L('order(s)', 'آرڈر')} · <strong>${g.suits} ${L('suit(s)', 'سوٹ')}</strong> (${pct}%) · <strong>${money(g.revenue)}</strong></div>
               </div>
               <div style="height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden">
                 <div style="height:100%;width:${barW}%;background:${idx === 0 ? '#0f766e' : '#0284c7'};border-radius:999px"></div>
@@ -1702,11 +1745,11 @@ function renderGarmentDemandSection(orders, title = 'Top Garment / Work Demand')
 
       <div class="tablewrap"><table>
         <thead>
-          <tr><th>Rank</th><th>Garment / Work Type</th><th>Orders</th><th>Total Qty / Suits</th><th>Share %</th><th>In Progress</th><th>Ready / Done</th><th>Total Revenue</th></tr>
+          <tr><th>${L('Rank', 'درجہ')}</th><th>${L('Garment / Work Type', 'لباس / کام کی قسم')}</th><th>${L('Orders', 'آرڈرز')}</th><th>${L('Total Qty / Suits', 'کل تعداد / سوٹ')}</th><th>${L('Share %', 'حصہ %')}</th><th>${L('In Progress', 'جاری کام')}</th><th>${L('Ready / Done', 'تیار / مکمل')}</th><th>${L('Total Revenue', 'کل آمدن')}</th></tr>
         </thead>
         <tbody>${sorted.map((g, idx) => `<tr>
           <td><strong>#${idx + 1}</strong></td>
-          <td><strong>${esc(g.name)}</strong></td>
+          <td><strong>${esc(trGarment(g.name))}</strong></td>
           <td>${g.orders}</td>
           <td>${g.suits}</td>
           <td>${Math.round((g.suits / Math.max(1, totalSuits)) * 100)}%</td>
@@ -1717,6 +1760,116 @@ function renderGarmentDemandSection(orders, title = 'Top Garment / Work Demand')
       </table></div>
     </div>
   `;
+}
+
+let paymentKhataFilter = 'pending'; // 'pending' | 'paid' | 'all'
+
+function renderAdminPayments(el, o, p) {
+  const activeOrders = o.filter(x => x.status !== 'Pending Admin');
+  const pendingOrders = activeOrders.filter(x => Math.max(0, Number(x.total || 0) - Number(x.paid || 0)) > 0);
+  const paidOrders = activeOrders.filter(x => Math.max(0, Number(x.total || 0) - Number(x.paid || 0)) === 0);
+
+  const totalBilled = activeOrders.reduce((a, x) => a + Number(x.total || 0), 0);
+  const totalPaidAll = p.reduce((a, x) => a + Number(x.amount || 0), 0);
+  const totalRemainingAll = Math.max(0, totalBilled - totalPaidAll);
+
+  const shownOrders = paymentKhataFilter === 'pending'
+    ? pendingOrders
+    : (paymentKhataFilter === 'paid' ? paidOrders : activeOrders);
+
+  el.innerHTML = `
+    <div class="cards" style="grid-template-columns:repeat(3,minmax(160px,1fr))">
+      <div class="card"><div class="label">${L('Total Order Amount', 'آرڈرز کی کل رقم')}</div><div class="value">${money(totalBilled)}</div></div>
+      <div class="card"><div class="label">${L('Total Advance / Paid', 'کل ایڈوانس / ادا شدہ')}</div><div class="value" style="color:#0f766e">${money(totalPaidAll)}</div></div>
+      <div class="card"><div class="label">${L('Total Remaining Balance', 'کل بقایا رقم')}</div><div class="value" style="color:${totalRemainingAll > 0 ? '#b91c1c' : '#166534'}">${money(totalRemainingAll)}</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar" style="justify-content:space-between;align-items:center">
+        <h2 style="margin:0">${L('Order-wise Advance & Remaining Khata', 'آرڈر کے حساب سے ایڈوانس اور بقایا کھاتہ')}</h2>
+        <button class="primary" id="addPayBtn">${L('+ Add Payment', '+ ادائیگی شامل کریں')}</button>
+      </div>
+      <div class="toolbar" style="justify-content:space-between;align-items:center">
+        <div class="lang-switch">
+          <button type="button" class="${paymentKhataFilter === 'pending' ? 'active' : ''}" data-pkf="pending">${L('Pending', 'بقایا')} (${pendingOrders.length})</button>
+          <button type="button" class="${paymentKhataFilter === 'paid' ? 'active' : ''}" data-pkf="paid">${L('Paid / Cleared', 'مکمل ادا')} (${paidOrders.length})</button>
+          <button type="button" class="${paymentKhataFilter === 'all' ? 'active' : ''}" data-pkf="all">${L('All', 'تمام')} (${activeOrders.length})</button>
+        </div>
+        <input class="input" id="khataSearchInput" placeholder="${L('Search customer, mobile, order no...', 'کسٹمر، موبائل یا آرڈر نمبر تلاش کریں...')}">
+      </div>
+      <div class="tablewrap" id="khataTableWrap"></div>
+    </div>
+
+    <div class="panel">
+      <h2>${L('Payment Transactions History', 'ادائیگیوں کا ریکارڈ')}</h2>
+      <div class="tablewrap"><table>
+        <thead>
+          <tr>
+            <th>${L('Customer', 'کسٹمر')}</th><th>${L('Mobile Number', 'موبائل نمبر')}</th><th>${L('Order', 'آرڈر')}</th><th>${L('Total', 'کل رقم')}</th><th>${L('Paid / Advance', 'ادا شدہ / ایڈوانس')}</th><th>${L('Remaining', 'بقایا')}</th><th>${L('Notes', 'تفصیل')}</th><th>${L('Date', 'تاریخ')}</th><th></th>
+          </tr>
+        </thead>
+        <tbody>${p.map(x => {
+          const cust = customerById(x.customerId) || {};
+          const ord = o.find(z => Number(z.id) === Number(x.orderId));
+          const ordTotal = ord ? Number(ord.total || 0) : 0;
+          const ordRem = ord ? Math.max(0, ordTotal - Number(ord.paid || 0)) : 0;
+          return `<tr>
+            <td><strong>${esc(cust.name || L('Unknown', 'نامعلوم'))}</strong></td>
+            <td>${esc(cust.phone || '-')}</td>
+            <td>${esc(x.orderNo || L('General', 'عمومی'))}</td>
+            <td>${ord ? money(ordTotal) : '—'}</td>
+            <td style="color:#0f766e;font-weight:700">${money(x.amount)}</td>
+            <td>${ord ? (ordRem > 0 ? `<strong style="color:#b91c1c">${money(ordRem)}</strong>` : `<span class="pill ready">${L('Paid', 'ادا شدہ')}</span>`) : '—'}</td>
+            <td>${esc(x.note || '-')}</td>
+            <td>${esc(x.date)}</td>
+            <td class="actions"><button class="danger" onclick="adminDeletePayment(${Number(x.id)})">${L('Delete', 'حذف')}</button></td>
+          </tr>`;
+        }).join('') || `<tr><td colspan="9" class="empty">${t('noData')}</td></tr>`}</tbody>
+      </table></div>
+    </div>
+  `;
+
+  function drawKhataRows(q = '') {
+    const query = (q || '').trim().toLowerCase();
+    const filtered = shownOrders.filter(ord => {
+      const cust = customerById(ord.customerId) || {};
+      return (`${cust.name || ''} ${cust.phone || ''} ${ord.orderNo || ''} ${ord.item || ''}`).toLowerCase().includes(query);
+    });
+    el.querySelector('#khataTableWrap').innerHTML = `<table>
+      <thead>
+        <tr>
+          <th>${L('Customer', 'کسٹمر')}</th><th>${L('Mobile Number', 'موبائل نمبر')}</th><th>${L('Order', 'آرڈر')}</th><th>${L('Total', 'کل رقم')}</th><th>${L('Advance / Paid', 'ایڈوانس / ادا شدہ')}</th><th>${L('Remaining', 'بقایا')}</th><th>${L('Action', 'عمل')}</th>
+        </tr>
+      </thead>
+      <tbody>${filtered.map(ord => {
+        const cust = customerById(ord.customerId) || {};
+        const total = Number(ord.total || 0);
+        const paid = Number(ord.paid || 0);
+        const rem = Math.max(0, total - paid);
+        return `<tr>
+          <td><strong>${esc(cust.name || L('Unknown', 'نامعلوم'))}</strong></td>
+          <td>${esc(cust.phone || '-')}</td>
+          <td><strong>${esc(ord.orderNo)}</strong><br><small class="muted">${esc(trGarment(ord.item))}</small></td>
+          <td><strong>${money(total)}</strong></td>
+          <td style="color:#0f766e;font-weight:700">${money(paid)}</td>
+          <td>${rem > 0 ? `<strong style="color:#b91c1c">${money(rem)}</strong>` : `<span class="pill ready">${L('Paid', 'ادا شدہ')}</span>`}</td>
+          <td class="actions">
+            ${rem > 0 ? `<button onclick="openPaymentModal(${Number(ord.customerId)}, ${Number(ord.id)}, ${rem})">${L('Receive', 'وصول کریں')} ${money(rem)}</button>` : `<span class="muted">${L('Cleared', 'مکمل')}</span>`}
+          </td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="7" class="empty">${t('noData')}</td></tr>`}</tbody>
+    </table>`;
+  }
+
+  el.querySelectorAll('[data-pkf]').forEach(btn => {
+    btn.onclick = () => {
+      paymentKhataFilter = btn.dataset.pkf;
+      renderAdminPayments(el, o, p);
+    };
+  });
+  el.querySelector('#khataSearchInput').oninput = ev => drawKhataRows(ev.target.value);
+  el.querySelector('#addPayBtn').onclick = () => openPaymentModal();
+  drawKhataRows('');
 }
 
 let dashboardStageFilter = 'ALL';
@@ -1789,32 +1942,32 @@ function renderAdminPage() {
       ` : ''}
 
       <div class="cards">
-        <div class="card"><div class="label">Total Customers</div><div class="value">${c.length}</div></div>
-        <div class="card"><div class="label">Total Orders</div><div class="value">${activeOrders.length}</div></div>
-        <div class="card"><div class="label">Ready for Collect</div><div class="value" style="color:#15803d">${readyCount}</div></div>
+        <div class="card"><div class="label">${L('Total Customers', 'کل کسٹمرز')}</div><div class="value">${c.length}</div></div>
+        <div class="card"><div class="label">${L('Total Orders', 'کل آرڈرز')}</div><div class="value">${activeOrders.length}</div></div>
+        <div class="card"><div class="label">${L('Ready for Collect', 'تیار برائے وصولی')}</div><div class="value" style="color:#15803d">${readyCount}</div></div>
         <div class="card"><div class="label">${t('balance')}</div><div class="value" style="color:${balance > 0 ? '#b91c1c' : '#15803d'}">${money(balance)}</div></div>
       </div>
 
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-          <h2 style="margin:0">Complete Order Status Breakdown</h2>
-          ${dashboardStageFilter !== 'ALL' ? `<button class="secondary" id="resetStageFilterBtn">Show All (${activeOrders.length})</button>` : ''}
+          <h2 style="margin:0">${L('Complete Order Status Breakdown', 'تمام آرڈرز کی مکمل صورتحال')}</h2>
+          ${dashboardStageFilter !== 'ALL' ? `<button class="secondary" id="resetStageFilterBtn">${L('Show All', 'سب دکھائیں')} (${activeOrders.length})</button>` : ''}
         </div>
         <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px">
           ${stageStats.map(st => `
             <div class="card stage-stat-card" data-filter="${esc(st.key)}" style="cursor:pointer;padding:14px 16px;border-width:2px;border-color:${dashboardStageFilter === st.key ? st.color : '#e7edf1'};background:${dashboardStageFilter === st.key ? '#f0fdfa' : '#fff'}">
-              <div class="label">${esc(st.label)}</div>
+              <div class="label">${esc(lang === 'ur' ? st.ur : st.label)}</div>
               <div class="value" style="font-size:26px;color:${st.color};margin-top:6px">${st.count}</div>
-              <div class="muted" style="font-size:11px;margin-top:2px">${esc(st.ur)}</div>
+              <div class="muted" style="font-size:11px;margin-top:2px">${esc(lang === 'ur' ? st.label : st.ur)}</div>
             </div>
           `).join('')}
         </div>
       </div>
 
-      ${renderGarmentDemandSection(activeOrders, 'Work Demand Analytics (Kaun Sa Kaam Zyada Aa Raha Hai)')}
+      ${renderGarmentDemandSection(activeOrders, L('Work Demand Analytics (Most Ordered Work)', 'سب سے زیادہ آنے والا کام (تجزیہ)'))}
 
       <div class="panel">
-        <h2>${dashboardStageFilter === 'ALL' ? 'All Orders & Live Worker Progress' : `Orders in "${esc(dashboardStageFilter)}" (${filteredOrders.length})`}</h2>
+        <h2>${dashboardStageFilter === 'ALL' ? L('All Orders & Live Worker Progress', 'تمام آرڈرز اور ورکر اسٹیٹس') : `${L('Orders in', 'آرڈرز اسٹیج')} "${esc(trStatus(dashboardStageFilter))}" (${filteredOrders.length})`}</h2>
         ${adminOrdersTable(filteredOrders)}
       </div>
     `;
@@ -1867,22 +2020,22 @@ function renderAdminPage() {
   } else if (adminPage === 'customers') {
     el.innerHTML = `
       <div class="panel" style="margin-top:0">
-        <div class="toolbar"><input class="input" id="aCustSearch" placeholder="Search customer name or phone..."></div>
+        <div class="toolbar"><input class="input" id="aCustSearch" placeholder="${L('Search customer name or phone...', 'کسٹمر کا نام یا موبائل تلاش کریں...')}"></div>
         <div id="aCustList"></div>
       </div>
     `;
     const draw = (q = '') => {
       const f = c.filter(x => (`${x.name} ${x.phone}`).toLowerCase().includes(q.toLowerCase()));
       document.querySelector('#aCustList').innerHTML = `<div class="tablewrap"><table>
-        <thead><tr><th>Customer</th><th>Phone</th><th>Added By</th><th>Orders</th><th>Actions</th></tr></thead>
+        <thead><tr><th>${L('Customer', 'کسٹمر')}</th><th>${L('Phone', 'موبائل نمبر')}</th><th>${L('Added By', 'شامل کرنے والا')}</th><th>${L('Orders', 'آرڈرز')}</th><th>${L('Actions', 'عمل')}</th></tr></thead>
         <tbody>${f.map(x => `<tr>
           <td><strong>${esc(x.name)}</strong></td>
           <td>${esc(x.phone)}</td>
-          <td>${esc(x.createdByWorker || 'Admin')}</td>
+          <td>${esc(x.createdByWorker || L('Admin', 'ایڈمن'))}</td>
           <td>${o.filter(z => Number(z.customerId) === Number(x.id)).length}</td>
           <td class="actions">
-            <button onclick="viewCustomerDetail(${Number(x.id)})">Measurements</button>
-            <button class="danger" onclick="adminDeleteCustomer(${Number(x.id)})">Delete</button>
+            <button onclick="viewCustomerDetail(${Number(x.id)})">${L('Measurements', 'ناپ دیکھیں')}</button>
+            <button class="danger" onclick="adminDeleteCustomer(${Number(x.id)})">${L('Delete', 'حذف')}</button>
           </td>
         </tr>`).join('') || `<tr><td colspan="5" class="empty">${t('noData')}</td></tr>`}</tbody>
       </table></div>`;
@@ -1901,78 +2054,7 @@ function renderAdminPage() {
       document.querySelector('#aOrderList').innerHTML = adminOrdersTable(activeOrders, ev.target.value);
     };
   } else if (adminPage === 'payments') {
-    const activeOrders = o.filter(x => x.status !== 'Pending Admin');
-    const totalBilled = activeOrders.reduce((a, x) => a + Number(x.total || 0), 0);
-    const totalPaidAll = p.reduce((a, x) => a + Number(x.amount || 0), 0);
-    const totalRemainingAll = Math.max(0, totalBilled - totalPaidAll);
-
-    el.innerHTML = `
-      <div class="cards" style="grid-template-columns:repeat(3,minmax(160px,1fr))">
-        <div class="card"><div class="label">Total Order Amount</div><div class="value">${money(totalBilled)}</div></div>
-        <div class="card"><div class="label">Total Advance / Paid</div><div class="value" style="color:#0f766e">${money(totalPaidAll)}</div></div>
-        <div class="card"><div class="label">Total Remaining Balance</div><div class="value" style="color:${totalRemainingAll > 0 ? '#b91c1c' : '#166534'}">${money(totalRemainingAll)}</div></div>
-      </div>
-
-      <div class="panel">
-        <div class="toolbar" style="justify-content:space-between">
-          <h2 style="margin:0">Order-wise Advance & Remaining Khata</h2>
-          <button class="primary" id="addPayBtn">＋ Add Payment</button>
-        </div>
-        <div class="tablewrap"><table>
-          <thead>
-            <tr>
-              <th>Customer</th><th>Mobile Number</th><th>Order</th><th>Total</th><th>Advance / Paid</th><th>Remaining</th><th>Action</th>
-            </tr>
-          </thead>
-          <tbody>${activeOrders.map(ord => {
-            const cust = customerById(ord.customerId) || {};
-            const total = Number(ord.total || 0);
-            const paid = Number(ord.paid || 0);
-            const rem = Math.max(0, total - paid);
-            return `<tr>
-              <td><strong>${esc(cust.name || 'Unknown')}</strong></td>
-              <td>📞 ${esc(cust.phone || '-')}</td>
-              <td><strong>${esc(ord.orderNo)}</strong><br><small class="muted">${esc(ord.item)}</small></td>
-              <td><strong>${money(total)}</strong></td>
-              <td style="color:#0f766e;font-weight:700">${money(paid)}</td>
-              <td>${rem > 0 ? `<strong style="color:#b91c1c">${money(rem)}</strong>` : `<span class="pill ready">Paid</span>`}</td>
-              <td class="actions">
-                ${rem > 0 ? `<button onclick="openPaymentModal(${Number(ord.customerId)}, ${Number(ord.id)}, ${rem})">Receive ${money(rem)}</button>` : '<span class="muted">Cleared</span>'}
-              </td>
-            </tr>`;
-          }).join('') || `<tr><td colspan="7" class="empty">${t('noData')}</td></tr>`}</tbody>
-        </table></div>
-      </div>
-
-      <div class="panel">
-        <h2>Payment Transactions History</h2>
-        <div class="tablewrap"><table>
-          <thead>
-            <tr>
-              <th>Customer</th><th>Mobile Number</th><th>Order</th><th>Total</th><th>Paid / Advance</th><th>Remaining</th><th>Notes</th><th>Date</th><th></th>
-            </tr>
-          </thead>
-          <tbody>${p.map(x => {
-            const cust = customerById(x.customerId) || {};
-            const ord = o.find(z => Number(z.id) === Number(x.orderId));
-            const ordTotal = ord ? Number(ord.total || 0) : 0;
-            const ordRem = ord ? Math.max(0, ordTotal - Number(ord.paid || 0)) : 0;
-            return `<tr>
-              <td><strong>${esc(cust.name || 'Unknown')}</strong></td>
-              <td>📞 ${esc(cust.phone || '-')}</td>
-              <td>${esc(x.orderNo || 'General')}</td>
-              <td>${ord ? money(ordTotal) : '—'}</td>
-              <td style="color:#0f766e;font-weight:700">${money(x.amount)}</td>
-              <td>${ord ? (ordRem > 0 ? `<strong style="color:#b91c1c">${money(ordRem)}</strong>` : '<span class="pill ready">Paid</span>') : '—'}</td>
-              <td>${esc(x.note || '-')}</td>
-              <td>${esc(x.date)}</td>
-              <td class="actions"><button class="danger" onclick="adminDeletePayment(${Number(x.id)})">Delete</button></td>
-            </tr>`;
-          }).join('') || `<tr><td colspan="9" class="empty">${t('noData')}</td></tr>`}</tbody>
-        </table></div>
-      </div>
-    `;
-    document.querySelector('#addPayBtn').onclick = () => openPaymentModal();
+    renderAdminPayments(el, o, p);
   } else if (adminPage === 'expenses') {
     el.innerHTML = `
       <div class="panel" style="margin-top:0">
@@ -2264,11 +2346,11 @@ function viewCustomerDetail(cid) {
   if (!cust) return;
   modal(`
     <h2>${esc(cust.name)} · ${esc(cust.phone)}</h2>
-    <p class="muted">Added by: <strong>${esc(cust.createdByWorker || 'Admin')}</strong></p>
-    <h3>Saved Measurements</h3>
+    <p class="muted">${L('Added by', 'شامل کرنے والا')}: <strong>${esc(cust.createdByWorker || L('Admin', 'ایڈمن'))}</strong></p>
+    <h3>${L('Saved Measurements', 'محفوظ شدہ ناپ')}</h3>
     ${renderMeasurementsChips(cust.measurements)}
-    ${cust.notes ? `<p><strong>Notes:</strong> ${esc(cust.notes)}</p>` : ''}
-    <div class="toolbar"><button class="input" style="width:auto" onclick="this.closest('.modal').remove()">Close</button></div>
+    ${cust.notes ? `<p><strong>${L('Notes', 'نوٹس')}:</strong> ${esc(cust.notes)}</p>` : ''}
+    <div class="toolbar"><button class="input" style="width:auto" onclick="this.closest('.modal').remove()">${L('Close', 'بند کریں')}</button></div>
   `);
 }
 
@@ -2277,19 +2359,19 @@ function viewOrderDetail(oid) {
   if (!o) return;
   const cust = customerById(o.customerId) || {};
   modal(`
-    <h2>Order ${esc(o.orderNo)} · ${esc(cust.name || '')}</h2>
-    <p class="muted">📞 ${esc(cust.phone || '-')} · 📏 Naap Taken By: <strong>${esc(o.bookedByWorker || 'Admin')}</strong> · ⚒ Work Started By: <strong>${esc(o.assignedWorker || 'Not started')}</strong></p>
-    <h3>Measurements</h3>
+    <h2>${L('Order', 'آرڈر')} ${esc(o.orderNo)} · ${esc(cust.name || '')}</h2>
+    <p class="muted">${esc(cust.phone || '-')} · ${L('Naap Taken By', 'ناپ لینے والا')}: <strong>${esc(o.bookedByWorker || L('Admin', 'ایڈمن'))}</strong> · ${L('Work Started By', 'کام کرنے والا')}: <strong>${esc(o.assignedWorker || L('Not started', 'شروع نہیں ہوا'))}</strong></p>
+    <h3>${L('Measurements', 'ناپ کی تفصیل')}</h3>
     ${renderMeasurementsChips(o.measurements)}
-    <h3>Design Images</h3>
+    <h3>${L('Design Images', 'ڈیزائن تصاویر')}</h3>
     ${renderDesignGallery(o.designImages)}
-    <h3>Stage History</h3>
+    <h3>${L('Stage History', 'کام کی ہسٹری')}</h3>
     <div style="font-size:13px;display:grid;gap:5px">
-      ${(o.stageHistory || []).map(h => `<div>• <strong>${esc(h.stage)}</strong> by <strong>${esc(h.worker)}</strong> (${esc(h.time)})</div>`).join('') || '<div class="muted">No updates yet</div>'}
+      ${(o.stageHistory || []).map(h => `<div>• <strong>${esc(trStatus(h.stage))}</strong> — <strong>${esc(h.worker)}</strong> (${esc(h.time)})</div>`).join('') || `<div class="muted">${L('No updates yet', 'ابھی کوئی اپڈیٹ نہیں')}</div>`}
     </div>
     <div class="toolbar">
-      <button class="primary" onclick="showQrModal('${esc(o.orderNo)}')">Show QR Code</button>
-      <button class="input" style="width:auto" onclick="this.closest('.modal').remove()">Close</button>
+      <button class="primary" onclick="showQrModal('${esc(o.orderNo)}')">${L('Show QR Code', 'QR کوڈ دیکھیں')}</button>
+      <button class="input" style="width:auto" onclick="this.closest('.modal').remove()">${L('Close', 'بند کریں')}</button>
     </div>
   `);
 }
@@ -2514,6 +2596,9 @@ function openAdminApproveModal(oid) {
             <input class="input" name="m_${f.key}" value="${esc(mObj[f.key] || '')}" placeholder="—">
           </label>
         `).join('')}
+        <label>${lang === 'ur' ? 'سلائی کی قسم' : 'Silai Type (Single / Double)'}
+          <select class="input" name="m_silai">${silaiSelectOptions(mObj.silai || 'Single Silai')}</select>
+        </label>
       </div>
 
       <h3>Design Images (Uploaded by Worker / Add More)</h3>
@@ -2564,7 +2649,7 @@ function openAdminApproveModal(oid) {
   m.querySelector('#approveForm').onsubmit = async ev => {
     ev.preventDefault();
     const fd = Object.fromEntries(new FormData(ev.target));
-    const measurements = {};
+    const measurements = { silai: fd.m_silai || 'Single Silai' };
     MEASUREMENT_FIELDS.forEach(f => { measurements[f.key] = fd['m_' + f.key] || ''; });
     try {
       const res = await offlineSafePost('admin_approve_order', {
@@ -2638,13 +2723,16 @@ function openAdminNewOrderModal(preCustId = null) {
           </label>
         </div>
 
-        <h3>📏 ${t('measurementsTitle')}</h3>
+        <h3>${t('measurementsTitle')}</h3>
         <div class="formgrid3">
           ${MEASUREMENT_FIELDS.map(f => `
             <label>${esc(lang === 'ur' ? f.ur : f.en)}
               <input class="input" name="m_${f.key}" value="${esc(mData[f.key] || '')}" placeholder="${esc(lang === 'ur' ? f.en : f.ur)}">
             </label>
           `).join('')}
+          <label>${lang === 'ur' ? 'سلائی کی قسم (Single / Double)' : 'Silai Type (Single / Double)'}
+            <select class="input" name="m_silai">${silaiSelectOptions(mData.silai || 'Single Silai')}</select>
+          </label>
         </div>
 
         <h3>💰 ${t('paymentTitle')}</h3>
@@ -2727,7 +2815,7 @@ function openAdminNewOrderModal(preCustId = null) {
       ev.preventDefault();
       const fd = Object.fromEntries(new FormData(ev.target));
       const finalItem = fd.item === 'Other' ? (fd.itemCustom || 'Custom Garment').trim() : fd.item;
-      const measurements = {};
+      const measurements = { silai: fd.m_silai || 'Single Silai' };
       MEASUREMENT_FIELDS.forEach(f => { measurements[f.key] = fd['m_' + f.key] || ''; });
       try {
         const res = await offlineSafePost('worker_book_order', {
