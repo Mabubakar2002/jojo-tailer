@@ -46,6 +46,8 @@ module.exports = async function handler(req, res) {
     dbError = err.message;
   }
 
+  const designImages = order ? decodeJson(order.design_images, []) : [];
+
   const stages = [
     { key: 'Start', en: 'Start', ur: 'کام شروع', icon: '▶' },
     { key: 'Cutting', en: 'Cutting', ur: 'کٹنگ', icon: '✂' },
@@ -152,6 +154,16 @@ module.exports = async function handler(req, res) {
           <div class="info-item"><small>Work Started By / سلائی ورکر</small><strong>${esc(order.assigned_worker || 'Not started yet')}</strong></div>
         </div>
         ${order.public_comment ? `<div class="note-box"><strong>Shop Update:</strong> ${esc(order.public_comment)}</div>` : ''}
+        ${Array.isArray(designImages) && designImages.length ? `
+          <h2 style="margin-top:18px">Design Reference Images / ڈیزائن تصاویر</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px">
+            ${designImages.map(img => `
+              <a href="${esc(img)}" target="_blank" style="display:block;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#f8fafc">
+                <img src="${esc(img)}" alt="Design" style="width:100%;height:130px;object-fit:cover;display:block">
+              </a>
+            `).join('')}
+          </div>
+        ` : ''}
       </div>
 
       <div class="card">

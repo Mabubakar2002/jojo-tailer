@@ -32,6 +32,11 @@ if ($orderNo !== '') {
         $decoded = json_decode($order['stage_history'], true);
         if (is_array($decoded)) $history = $decoded;
     }
+    $designImages = [];
+    if ($order && !empty($order['design_images'])) {
+        $dImgs = json_decode($order['design_images'], true);
+        if (is_array($dImgs)) $designImages = $dImgs;
+    }
 }
 
 $stages = [
@@ -147,6 +152,16 @@ foreach ($history as $h) {
         </div>
         <?php if (!empty($order['public_comment'])): ?>
           <div class="note-box">💬 <strong>Shop Update:</strong> <?= esc($order['public_comment']) ?></div>
+        <?php endif; ?>
+        <?php if (!empty($designImages)): ?>
+          <h2 style="margin-top:18px">Design Reference Images / ڈیزائن تصاویر</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px">
+            <?php foreach ($designImages as $img): ?>
+              <a href="<?= esc($img) ?>" target="_blank" style="display:block;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#f8fafc">
+                <img src="<?= esc($img) ?>" alt="Design" style="width:100%;height:130px;object-fit:cover;display:block">
+              </a>
+            <?php endforeach; ?>
+          </div>
         <?php endif; ?>
       </div>
 

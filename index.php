@@ -9,10 +9,10 @@ require_once __DIR__ . '/config.php';
   <meta name="theme-color" content="#0f766e">
   <link rel="manifest" href="manifest.json">
   <title>TailorPro PK · Tailor Management & QR Tracking</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <div id="root"></div>
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

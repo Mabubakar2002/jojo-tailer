@@ -136,6 +136,7 @@ function applyOfflineOperationLocally(action, payload, opId) {
       delivery: payload.delivery || '',
       status: isPendingAdmin ? 'Pending Admin' : 'Booked',
       measurements: payload.measurements || {},
+      designImages: Array.isArray(payload.designImages) ? payload.designImages : [],
       notes: payload.notes || '',
       bookedByWorker: payload.workerName || 'Worker',
       assignedWorker: null,
@@ -189,6 +190,7 @@ function applyOfflineOperationLocally(action, payload, opId) {
       ord.delivery = payload.delivery || ord.delivery;
       ord.notes = payload.notes || '';
       if (payload.measurements) ord.measurements = payload.measurements;
+      if (Array.isArray(payload.designImages)) ord.designImages = payload.designImages;
       ord.status = 'Booked';
       if (!Array.isArray(ord.stageHistory)) ord.stageHistory = [];
       ord.stageHistory.push({ stage: 'Booked (Admin Approved Offline)', worker: 'Admin', time: nowStr });
@@ -719,6 +721,106 @@ function modal(html) {
   return m;
 }
 
+function compressDesignImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.onload = ev => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        const maxDim = 900;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.75));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function openImagePreview(src) {
+  const lb = document.createElement('div');
+  lb.className = 'img-lightbox';
+  lb.innerHTML = `<img src="${esc(src)}" alt="Design Preview">`;
+  lb.onclick = () => lb.remove();
+  document.body.append(lb);
+}
+window.openImagePreview = openImagePreview;
+
+function renderDesignGallery(images) {
+  const list = Array.isArray(images) ? images.filter(Boolean) : [];
+  if (!list.length) return '<p class="muted" style="font-size:13px">No design images uploaded.</p>';
+  return `<div class="design-grid">${list.map(src => `
+    <div class="design-thumb" onclick="openImagePreview(this.querySelector('img').src)">
+      <img src="${esc(src)}" alt="Design">
+    </div>
+  `).join('')}</div>`;
+}
+
+function createDesignUploader(boxEl, initialImages = []) {
+  let images = Array.isArray(initialImages) ? [...initialImages] : [];
+
+  function draw() {
+    boxEl.innerHTML = `
+      <div class="design-upload-box">
+        <label style="display:grid;gap:6px;font-size:13px;font-weight:700;color:#0f2f2f;cursor:pointer">
+          ${lang === 'ur' ? 'ڈیزائن کی تصاویر اپ لوڈ کریں (زیادہ سے زیادہ 4 تصاویر)' : 'Upload Design Images (Max 4 photos — Gallery / Camera)'}
+          <input type="file" accept="image/*" multiple class="input" data-design-input style="padding:8px">
+        </label>
+        ${images.length ? `
+          <div class="design-grid">
+            ${images.map((src, idx) => `
+              <div class="design-thumb">
+                <img src="${esc(src)}" alt="Design ${idx + 1}" onclick="openImagePreview(this.src)">
+                <button type="button" class="design-remove" data-rm="${idx}" title="Remove">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div class="muted" style="font-size:12px;margin-top:6px">${lang === 'ur' ? 'کوئی تصویر منتخب نہیں کی گئی' : 'No design photos selected yet (optional)'}</div>`}
+      </div>
+    `;
+
+    const fileInput = boxEl.querySelector('[data-design-input]');
+    fileInput.onchange = async ev => {
+      const files = Array.from(ev.target.files || []);
+      for (const f of files) {
+        if (images.length >= 4) {
+          alert('Maximum 4 design images allowed per order.');
+          break;
+        }
+        try {
+          const dataUrl = await compressDesignImage(f);
+          images.push(dataUrl);
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+      draw();
+    };
+
+    boxEl.querySelectorAll('[data-rm]').forEach(btn => {
+      btn.onclick = () => {
+        images.splice(Number(btn.dataset.rm), 1);
+        draw();
+      };
+    });
+  }
+
+  draw();
+  return { getImages: () => [...images] };
+}
+
 function renderMeasurementsChips(m) {
   const obj = m || {};
   return `<div class="measure-grid">${MEASUREMENT_FIELDS.map(f => {
@@ -1066,6 +1168,9 @@ function renderWorkerDesk() {
           </label>
         </div>
 
+        <h3>${lang === 'ur' ? 'ڈیزائن کی تصاویر (اختیاری)' : 'Design Images (Optional)'}</h3>
+        <div id="workerDesignUploader"></div>
+
         <div class="toolbar" style="margin-top:20px;justify-content:flex-end">
           <button type="submit" class="primary" style="padding:14px 24px;font-size:15px">${t('submitOrderQR')}</button>
         </div>
@@ -1130,6 +1235,8 @@ function renderWorkerDesk() {
     };
   }
 
+  const workerUploader = createDesignUploader(document.querySelector('#workerDesignUploader'), []);
+
   const garmentSel = document.querySelector('#workerGarmentSelect');
   const garmentCustom = document.querySelector('#workerGarmentCustom');
   garmentSel.onchange = () => {
@@ -1157,7 +1264,8 @@ function renderWorkerDesk() {
         advance: Number(fd.advance || 0),
         delivery: fd.delivery,
         notes: fd.notes,
-        measurements
+        measurements,
+        designImages: workerUploader.getImages()
       });
       selectedCustomerId = null;
       selectedCustomerObj = null;
@@ -1251,6 +1359,7 @@ function renderWorkerOrdersList() {
             <div>Delivery: <strong>${esc(o.delivery || 'TBD')}</strong></div>
             <div>Naap Taken By: <strong>${esc(o.bookedByWorker || 'Admin')}</strong></div>
             <div>Work Started By: <strong>${esc(o.assignedWorker || 'Not started yet')}</strong></div>
+            ${Array.isArray(o.designImages) && o.designImages.length ? `<div style="color:#0f766e;font-weight:700">Design Photos: ${o.designImages.length} attached</div>` : ''}
           </div>
           <div style="font-size:12px;color:#0f766e;font-weight:700;padding-top:6px;border-top:1px solid #edf1f4">
             Click card to start / update steps →
@@ -1288,6 +1397,7 @@ function openWorkerOrderModal(orderId, savedMessage = '') {
 
     <h3>Measurements</h3>
     ${renderMeasurementsChips(order.measurements)}
+    ${Array.isArray(order.designImages) && order.designImages.length ? `<h3>Design Reference Images (Tap to Zoom)</h3>${renderDesignGallery(order.designImages)}` : ''}
     ${order.notes ? `<p style="font-size:13px"><strong>Notes:</strong> ${esc(order.notes)}</p>` : ''}
 
     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin-top:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px">
@@ -1516,7 +1626,7 @@ function adminOrdersTable(orders, q = '') {
         return `<tr>
           <td><strong>${esc(o.orderNo)}</strong></td>
           <td>${esc(c.name || 'Unknown')}<br><small class="muted">${esc(c.phone || '')}</small></td>
-          <td>${esc(o.item)} × ${Number(o.qty || 1)}</td>
+          <td>${esc(o.item)} × ${Number(o.qty || 1)}${Array.isArray(o.designImages) && o.designImages.length ? `<br><small style="color:#0f766e;font-weight:700">${o.designImages.length} design photo(s)</small>` : ''}</td>
           <td>${esc(o.bookedByWorker || 'Admin')}</td>
           <td>${esc(o.assignedWorker || '—')}</td>
           <td>${money(o.total)}<br><small class="muted">Paid: ${money(o.paid)} · Bal: ${money(bal)}</small></td>
@@ -2054,7 +2164,7 @@ function renderAdminReports(el) {
               <td><strong>${esc(o.orderNo)}</strong></td>
               <td>${esc(c.name || '-')}</td>
               <td>${esc(c.phone || '-')}</td>
-              <td>${esc(o.item)} × ${Number(o.qty || 1)}</td>
+              <td>${esc(o.item)} × ${Number(o.qty || 1)}${Array.isArray(o.designImages) && o.designImages.length ? `<br><small style="color:#0f766e;font-weight:700">${o.designImages.length} design photo(s)</small>` : ''}</td>
               <td>${esc(o.bookedByWorker || 'Admin')}</td>
               <td>${esc(o.assignedWorker || '—')}</td>
               <td>${money(o.total)}</td>
@@ -2171,6 +2281,8 @@ function viewOrderDetail(oid) {
     <p class="muted">📞 ${esc(cust.phone || '-')} · 📏 Naap Taken By: <strong>${esc(o.bookedByWorker || 'Admin')}</strong> · ⚒ Work Started By: <strong>${esc(o.assignedWorker || 'Not started')}</strong></p>
     <h3>Measurements</h3>
     ${renderMeasurementsChips(o.measurements)}
+    <h3>Design Images</h3>
+    ${renderDesignGallery(o.designImages)}
     <h3>Stage History</h3>
     <div style="font-size:13px;display:grid;gap:5px">
       ${(o.stageHistory || []).map(h => `<div>• <strong>${esc(h.stage)}</strong> by <strong>${esc(h.worker)}</strong> (${esc(h.time)})</div>`).join('') || '<div class="muted">No updates yet</div>'}
@@ -2404,6 +2516,9 @@ function openAdminApproveModal(oid) {
         `).join('')}
       </div>
 
+      <h3>Design Images (Uploaded by Worker / Add More)</h3>
+      <div id="approveDesignUploader"></div>
+
       <h3>💰 Enter Payment, Advance & Delivery Date to Approve</h3>
       <div class="formgrid">
         <label>Garment / Suit *
@@ -2435,6 +2550,8 @@ function openAdminApproveModal(oid) {
     </form>
   `);
 
+  const approveUploader = createDesignUploader(m.querySelector('#approveDesignUploader'), o.designImages || []);
+
   m.querySelector('#rejectPendingBtn').onclick = async () => {
     if (!confirm('Delete this pending order?')) return;
     await apiPost('delete_order', { id: Number(oid) });
@@ -2459,7 +2576,8 @@ function openAdminApproveModal(oid) {
         advance: Number(fd.advance || 0),
         delivery: fd.delivery,
         notes: fd.notes,
-        measurements
+        measurements,
+        designImages: approveUploader.getImages()
       });
       m.remove();
       if (!res.offlineQueued) await refreshData();
@@ -2554,6 +2672,9 @@ function openAdminNewOrderModal(preCustId = null) {
           </label>
         </div>
 
+        <h3>${lang === 'ur' ? 'ڈیزائن کی تصاویر (اختیاری)' : 'Design Images (Optional)'}</h3>
+        <div id="amDesignUploader"></div>
+
         <div class="toolbar" style="justify-content:flex-end;margin-top:16px">
           <button type="submit" class="primary">✔ ${lang === 'ur' ? 'آرڈر محفوظ کریں اور QR بنائیں' : 'Save Order & Generate QR'}</button>
           <button type="button" class="input" style="width:auto" id="amCancelBtn">${t('cancel')}</button>
@@ -2567,6 +2688,8 @@ function openAdminNewOrderModal(preCustId = null) {
     dlg.querySelector('#amResetCust').onclick = () => { pickedCust = null; drawModal(); };
     const clr = dlg.querySelector('#amClearCust');
     if (clr) clr.onclick = () => { pickedCust = null; drawModal(); };
+
+    const amUploader = createDesignUploader(dlg.querySelector('#amDesignUploader'), []);
 
     const gSel = dlg.querySelector('#amGarmentSel');
     const gCust = dlg.querySelector('#amGarmentCustom');
@@ -2618,7 +2741,8 @@ function openAdminNewOrderModal(preCustId = null) {
           advance: Number(fd.advance || 0),
           delivery: fd.delivery,
           notes: fd.notes,
-          measurements
+          measurements,
+          designImages: amUploader.getImages()
         });
         m.remove();
         if (!res.offlineQueued) await refreshData();

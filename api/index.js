@@ -99,6 +99,7 @@ module.exports = async function handler(req, res) {
       if (!r.rows[0]) return sendJson(res, { ok: false, error: 'Order not found' }, 404);
       const order = r.rows[0];
       order.measurements = decodeJson(order.measurements, {});
+      order.design_images = decodeJson(order.design_images, []);
       order.stage_history = decodeJson(order.stage_history, []);
       const shop = await getShopSettings(db);
       return sendJson(res, { ok: true, shop, order });
@@ -123,7 +124,7 @@ module.exports = async function handler(req, res) {
       const oRes = await db.query(
         `SELECT id, order_no AS "orderNo", customer_id AS "customerId", garment AS item,
                 quantity AS qty, rate, total, paid, delivery_date AS delivery,
-                status, measurements, notes,
+                status, measurements, design_images AS "designImages", notes,
                 booked_by_worker AS "bookedByWorker",
                 assigned_worker AS "assignedWorker",
                 stage_history AS "stageHistory",
@@ -135,6 +136,7 @@ module.exports = async function handler(req, res) {
       const orders = oRes.rows.map(row => ({
         ...row,
         measurements: decodeJson(row.measurements, {}),
+        designImages: decodeJson(row.designImages, []),
         stageHistory: decodeJson(row.stageHistory, [])
       }));
 
@@ -244,6 +246,10 @@ module.exports = async function handler(req, res) {
       const delivery = String(body.delivery || '').trim() || null;
       const notes = String(body.notes || '').trim();
       const mJson = JSON.stringify(cleanMeasurements(body.measurements));
+      const cleanImgs = Array.isArray(body.designImages)
+        ? body.designImages.slice(0, 4).filter(x => typeof x === 'string' && x.startsWith('data:image/') && x.length < 1500000)
+        : [];
+      const imgsJson = cleanImgs.length ? JSON.stringify(cleanImgs) : null;
 
       if (!workerName) return sendJson(res, { ok: false, error: 'Worker name is required' }, 422);
       if (customerId <= 0 && (!customerName || !phone)) {
@@ -278,9 +284,9 @@ module.exports = async function handler(req, res) {
       }]);
 
       const oIns = await db.query(
-        `INSERT INTO orders (order_no, customer_id, garment, quantity, rate, total, paid, delivery_date, status, measurements, notes, booked_by_worker, stage_history)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
-        [orderNo, customerId, garment, qty, rate, total, advance, delivery, initialStatus, mJson, notes, workerName, stageHistory]
+        `INSERT INTO orders (order_no, customer_id, garment, quantity, rate, total, paid, delivery_date, status, measurements, design_images, notes, booked_by_worker, stage_history)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+        [orderNo, customerId, garment, qty, rate, total, advance, delivery, initialStatus, mJson, imgsJson, notes, workerName, stageHistory]
       );
       const orderId = oIns.rows[0].id;
 
@@ -344,20 +350,25 @@ module.exports = async function handler(req, res) {
       if (id <= 0 || total <= 0) {
         return sendJson(res, { ok: false, error: 'Valid order and Total Payment (> 0) are required' }, 422);
       }
-      const ex = await db.query('SELECT id, order_no, customer_id, measurements, stage_history FROM orders WHERE id = $1 LIMIT 1', [id]);
+      const ex = await db.query('SELECT id, order_no, customer_id, measurements, design_images, stage_history FROM orders WHERE id = $1 LIMIT 1', [id]);
       const existing = ex.rows[0];
       if (!existing) return sendJson(res, { ok: false, error: 'Order not found' }, 404);
 
       const mJson = body.measurements ? JSON.stringify(cleanMeasurements(body.measurements)) : existing.measurements;
+      let imgsJson = existing.design_images || null;
+      if (Array.isArray(body.designImages)) {
+        const cleanImgs = body.designImages.slice(0, 4).filter(x => typeof x === 'string' && x.startsWith('data:image/') && x.length < 1500000);
+        imgsJson = cleanImgs.length ? JSON.stringify(cleanImgs) : null;
+      }
       const history = decodeJson(existing.stage_history, []);
       history.push({ stage: 'Booked (Approved by Admin)', worker: 'Admin', time: nowTimeStr() });
 
       await db.query(
         `UPDATE orders
          SET garment = $1, quantity = $2, rate = $3, total = $4, paid = $5,
-             delivery_date = $6, measurements = $7, notes = $8, status = 'Booked', stage_history = $9
-         WHERE id = $10`,
-        [garment, qty, rate, total, advance, delivery, mJson, notes, JSON.stringify(history), id]
+             delivery_date = $6, measurements = $7, design_images = $8, notes = $9, status = 'Booked', stage_history = $10
+         WHERE id = $11`,
+        [garment, qty, rate, total, advance, delivery, mJson, imgsJson, notes, JSON.stringify(history), id]
       );
       if (body.measurements) {
         await db.query('UPDATE customers SET measurements = $1 WHERE id = $2', [mJson, existing.customer_id]);
@@ -499,10 +510,15 @@ module.exports = async function handler(req, res) {
             const isPending = total <= 0;
             const hist = JSON.stringify([{ stage: isPending ? 'Pending Admin (Synced)' : 'Booked (Synced)', worker: workerName, time: p.createdTime || nowTimeStr() }]);
 
+            const syncImgs = Array.isArray(p.designImages)
+              ? p.designImages.slice(0, 4).filter(x => typeof x === 'string' && x.startsWith('data:image/') && x.length < 1500000)
+              : [];
+            const syncImgsJson = syncImgs.length ? JSON.stringify(syncImgs) : null;
+
             const oIns = await db.query(
-              `INSERT INTO orders (order_no, customer_id, garment, quantity, rate, total, paid, delivery_date, status, measurements, notes, booked_by_worker, stage_history)
-               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
-              [orderNo, resolvedCust, String(p.item || 'Shalwar Kameez'), qty, rate, total, advance, p.delivery || null, isPending ? 'Pending Admin' : 'Booked', mJson, notes, workerName, hist]
+              `INSERT INTO orders (order_no, customer_id, garment, quantity, rate, total, paid, delivery_date, status, measurements, design_images, notes, booked_by_worker, stage_history)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+              [orderNo, resolvedCust, String(p.item || 'Shalwar Kameez'), qty, rate, total, advance, p.delivery || null, isPending ? 'Pending Admin' : 'Booked', mJson, syncImgsJson, notes, workerName, hist]
             );
             if (advance > 0 && !isPending) {
               await db.query(

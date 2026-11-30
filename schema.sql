@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS orders (
   delivery_date DATE NULL,
   status VARCHAR(40) NOT NULL DEFAULT 'Booked',
   measurements TEXT NULL,
+  design_images LONGTEXT NULL,
   notes TEXT NULL,
   booked_by_worker VARCHAR(120) NULL,
   assigned_worker VARCHAR(120) NULL,

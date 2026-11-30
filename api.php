@@ -120,6 +120,7 @@ try {
             respond(['ok' => false, 'error' => 'Order not found'], 404);
         }
         $order['measurements'] = decodeJsonField($order['measurements'], []);
+        $order['design_images'] = decodeJsonField($order['design_images'] ?? null, []);
         $order['stage_history'] = decodeJsonField($order['stage_history'], []);
         respond([
             'ok' => true,
@@ -144,7 +145,7 @@ try {
         $ordersRaw = $pdo->query(
             'SELECT id, order_no AS orderNo, customer_id AS customerId, garment AS item,
                     quantity AS qty, rate, total, paid, delivery_date AS delivery,
-                    status, measurements, notes,
+                    status, measurements, design_images AS designImages, notes,
                     booked_by_worker AS bookedByWorker,
                     assigned_worker AS assignedWorker,
                     stage_history AS stageHistory,
@@ -155,6 +156,7 @@ try {
         )->fetchAll();
         $orders = array_map(function ($row) {
             $row['measurements'] = decodeJsonField($row['measurements'], []);
+            $row['designImages'] = decodeJsonField($row['designImages'] ?? null, []);
             $row['stageHistory'] = decodeJsonField($row['stageHistory'], []);
             return $row;
         }, $ordersRaw);
@@ -274,6 +276,15 @@ try {
         }
         $measurementsJson = json_encode($cleanMeasurements, JSON_UNESCAPED_UNICODE);
 
+        $rawImages = is_array($body['designImages'] ?? null) ? $body['designImages'] : [];
+        $cleanImages = [];
+        foreach (array_slice($rawImages, 0, 4) as $img) {
+            if (is_string($img) && strpos($img, 'data:image/') === 0 && strlen($img) < 1500000) {
+                $cleanImages[] = $img;
+            }
+        }
+        $designImagesJson = !empty($cleanImages) ? json_encode($cleanImages, JSON_UNESCAPED_UNICODE) : null;
+
         if ($workerName === '') {
             respond(['ok' => false, 'error' => 'Worker name is required'], 422);
         }
@@ -306,8 +317,8 @@ try {
         $stageHistoryJson = json_encode($stageHistory, JSON_UNESCAPED_UNICODE);
 
         $oStmt = $pdo->prepare(
-            'INSERT INTO orders (order_no, customer_id, garment, quantity, rate, total, paid, delivery_date, status, measurements, notes, booked_by_worker, stage_history)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO orders (order_no, customer_id, garment, quantity, rate, total, paid, delivery_date, status, measurements, design_images, notes, booked_by_worker, stage_history)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $oStmt->execute([
             $orderNo,
@@ -320,6 +331,7 @@ try {
             $deliveryDate,
             $initialStatus,
             $measurementsJson,
+            $designImagesJson,
             $notes,
             $workerName,
             $stageHistoryJson,
@@ -357,16 +369,28 @@ try {
         $deliveryDate = $delivery !== '' ? $delivery : null;
         $notes = trim((string)($body['notes'] ?? ''));
         $measurements = is_array($body['measurements'] ?? null) ? $body['measurements'] : null;
+        $hasDesignImages = array_key_exists('designImages', $body) && is_array($body['designImages']);
 
         if ($id <= 0 || $total <= 0) {
             respond(['ok' => false, 'error' => 'Valid order and Total Payment (> 0) are required to approve'], 422);
         }
 
-        $stmt = $pdo->prepare('SELECT id, order_no, customer_id, measurements, stage_history FROM orders WHERE id = ? LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, order_no, customer_id, measurements, design_images, stage_history FROM orders WHERE id = ? LIMIT 1');
         $stmt->execute([$id]);
         $existing = $stmt->fetch();
         if (!$existing) {
             respond(['ok' => false, 'error' => 'Order not found'], 404);
+        }
+
+        $designImagesJson = $existing['design_images'] ?? null;
+        if ($hasDesignImages) {
+            $cleanImages = [];
+            foreach (array_slice($body['designImages'], 0, 4) as $img) {
+                if (is_string($img) && strpos($img, 'data:image/') === 0 && strlen($img) < 1500000) {
+                    $cleanImages[] = $img;
+                }
+            }
+            $designImagesJson = !empty($cleanImages) ? json_encode($cleanImages, JSON_UNESCAPED_UNICODE) : null;
         }
 
         $measurementsJson = $existing['measurements'];
@@ -388,7 +412,7 @@ try {
         $pdo->beginTransaction();
         $pdo->prepare(
             'UPDATE orders
-             SET garment = ?, quantity = ?, rate = ?, total = ?, paid = ?, delivery_date = ?, measurements = ?, notes = ?, status = ?, stage_history = ?
+             SET garment = ?, quantity = ?, rate = ?, total = ?, paid = ?, delivery_date = ?, measurements = ?, design_images = ?, notes = ?, status = ?, stage_history = ?
              WHERE id = ?'
         )->execute([
             $garment ?: 'Shalwar Kameez',
@@ -398,6 +422,7 @@ try {
             $advance,
             $deliveryDate,
             $measurementsJson,
+            $designImagesJson,
             $notes,
             'Booked',
             json_encode($history, JSON_UNESCAPED_UNICODE),
@@ -711,12 +736,21 @@ try {
                         'time' => (string)($p['createdTime'] ?? date('Y-m-d H:i')),
                     ]], JSON_UNESCAPED_UNICODE);
 
+                    $rawSyncImgs = is_array($p['designImages'] ?? null) ? $p['designImages'] : [];
+                    $cleanSyncImgs = [];
+                    foreach (array_slice($rawSyncImgs, 0, 4) as $img) {
+                        if (is_string($img) && strpos($img, 'data:image/') === 0 && strlen($img) < 1500000) {
+                            $cleanSyncImgs[] = $img;
+                        }
+                    }
+                    $syncImgsJson = !empty($cleanSyncImgs) ? json_encode($cleanSyncImgs, JSON_UNESCAPED_UNICODE) : null;
+
                     $pdo->prepare(
-                        'INSERT INTO orders (order_no, customer_id, garment, quantity, rate, total, paid, delivery_date, status, measurements, notes, booked_by_worker, stage_history)
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                        'INSERT INTO orders (order_no, customer_id, garment, quantity, rate, total, paid, delivery_date, status, measurements, design_images, notes, booked_by_worker, stage_history)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
                     )->execute([
                         $orderNo, $resolvedCustId, $garment ?: 'Shalwar Kameez', $qty, $rate,
-                        $total, $advance, $deliveryDate, $initialStatus, $mJson, $notes, $workerName, $stageHistory
+                        $total, $advance, $deliveryDate, $initialStatus, $mJson, $syncImgsJson, $notes, $workerName, $stageHistory
                     ]);
                     $orderId = (int)$pdo->lastInsertId();
 

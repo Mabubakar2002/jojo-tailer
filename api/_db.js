@@ -89,6 +89,7 @@ async function ensureSchema() {
       delivery_date VARCHAR(20) NULL,
       status VARCHAR(40) NOT NULL DEFAULT 'Booked',
       measurements TEXT NULL,
+      design_images TEXT NULL,
       notes TEXT NULL,
       booked_by_worker VARCHAR(120) NULL,
       assigned_worker VARCHAR(120) NULL,
@@ -121,6 +122,8 @@ async function ensureSchema() {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
   `);
+
+  await db.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS design_images TEXT NULL`);
 
   await db.query(
     `INSERT INTO shop_settings (id, shop_name, tagline, phone, address, location, logo_text)

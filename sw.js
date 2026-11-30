@@ -1,9 +1,9 @@
-const CACHE_NAME = 'tailorpro-pk-offline-v2';
+const CACHE_NAME = 'tailorpro-pk-offline-v3';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=2',
-  './app.js?v=20',
+  './style.css?v=3',
+  './app.js?v=21',
   './manifest.json'
 ];
 
