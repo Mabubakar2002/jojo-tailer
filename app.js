@@ -869,6 +869,19 @@ function renderMeasurementsChips(m) {
   </div>`;
 }
 
+const DEV_FOOTER_HTML = `
+  <strong style="color:#a8781f">Developed by AUMIF Developer</strong>
+  <div style="display:inline-flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap;justify-content:center">
+    <a href="tel:+923076996384" style="display:inline-flex;align-items:center;gap:5px;color:#0f172a;text-decoration:none;font-weight:700;background:#f1f5f9;padding:4px 10px;border-radius:999px;font-size:12px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      +923076996384
+    </a>
+    <a href="https://wa.me/923076996384" target="_blank" style="display:inline-flex;align-items:center;gap:5px;color:#15803d;text-decoration:none;font-weight:700;background:#dcfce7;padding:4px 10px;border-radius:999px;font-size:12px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="#16a34a"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.05 0C5.5 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.33-1.66a11.84 11.84 0 0 0 5.71 1.46h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.42-8.43zM12.05 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.85 9.85 0 0 1-1.51-5.27c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.89 7c0 5.45-4.44 9.9-9.88 9.9zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
+      WhatsApp
+    </a>
+  </div>`;
+
 // ==================== QR MODAL ====================
 function showQrModal(orderNo) {
   const order = state.orders.find(o => o.orderNo === orderNo);
@@ -903,8 +916,8 @@ function showQrModal(orderNo) {
           <div><strong>Remaining:</strong> ${money(remaining)}</div>
         </div>
       ` : ''}
-      <div style="text-align:center;font-size:11px;color:#64748b;margin-top:12px">
-        Developed by <strong>AUMIF Developer</strong>
+      <div style="text-align:center;font-size:12px;color:#475569;margin-top:14px;padding-top:10px;border-top:1px solid #e4e8f0;display:grid;justify-items:center">
+        ${DEV_FOOTER_HTML}
       </div>
     </div>
     <div class="toolbar">
@@ -989,9 +1002,8 @@ function renderLanding() {
         </div>
       </div>
 
-      <footer class="watermark-bar">
-        ${esc(s.shop_name)} · ${esc(s.phone)} · ${esc(s.location)} &nbsp;|&nbsp;
-        <strong>Developed by AUMIF Developer</strong>
+      <footer class="watermark-bar" style="display:grid;justify-items:center">
+        ${DEV_FOOTER_HTML}
       </footer>
     </div>
   `;
@@ -1100,7 +1112,7 @@ function renderWorkerShell() {
           </div>
         </header>
         <div id="workerContent"></div>
-        <footer class="app-footer">${esc(s.shop_name)} · Connected to MySQL · <strong>Developed by AUMIF Developer</strong></footer>
+        <footer class="app-footer" style="display:grid;justify-items:center">${DEV_FOOTER_HTML}</footer>
       </main>
     </div>
   `;
@@ -1571,7 +1583,7 @@ function renderAdminShell() {
           <button class="primary" id="adminNewOrderBtn">${L('+ New Order', '+ نیا آرڈر')}</button>
         </header>
         <div id="adminContent"></div>
-        <footer class="app-footer">${esc(s.shop_name)} · <strong>Developed by AUMIF Developer</strong></footer>
+        <footer class="app-footer" style="display:grid;justify-items:center">${DEV_FOOTER_HTML}</footer>
       </main>
     </div>
   `;
@@ -2283,8 +2295,8 @@ function renderAdminReports(el) {
           </tr>`).join('') || `<tr><td colspan="3" class="empty">No expenses in this period</td></tr>`}</tbody>
         </table></div>
 
-        <div style="text-align:center;font-size:12px;color:#64748b;margin-top:20px;padding-top:12px;border-top:1px solid #edf1f4">
-          ${esc(s.shop_name)} · ${esc(s.phone)} · ${esc(s.location)} &nbsp;|&nbsp; <strong>Developed by AUMIF Developer</strong>
+        <div style="text-align:center;font-size:12px;color:#475569;margin-top:20px;padding-top:12px;border-top:1px solid #edf1f4;display:grid;justify-items:center">
+          ${DEV_FOOTER_HTML}
         </div>
       </div>
     </div>

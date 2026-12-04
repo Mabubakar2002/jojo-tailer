@@ -3,7 +3,7 @@
   "short_name": "TailorPro",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f5f7fa",
-  "theme_color": "#0f766e",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0f172a",
   "icons": []
 }

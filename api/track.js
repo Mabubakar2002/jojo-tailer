@@ -72,44 +72,44 @@ module.exports = async function handler(req, res) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#0f172a">
   ${order ? '<meta http-equiv="refresh" content="10">' : ''}
   <title>Order Tracking · ${esc(shop.shop_name)}</title>
   <style>
     *{box-sizing:border-box}
-    body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:#f0f5f5;color:#17212b;min-height:100vh;display:flex;flex-direction:column}
-    .wrap{width:min(680px,100%);margin:0 auto;padding:20px 16px 36px;flex:1}
-    .shop-card{background:linear-gradient(135deg,#0f3d3e,#0f766e);color:#fff;border-radius:20px;padding:24px;box-shadow:0 12px 30px rgba(15,61,62,.2);margin-bottom:18px}
+    body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;min-height:100vh;display:flex;flex-direction:column}
+    .wrap{width:min(680px,100%);margin:0 auto;padding:22px 16px 36px;flex:1}
+    .shop-card{background:linear-gradient(135deg,#0b1220,#1e293b);color:#fff;border-radius:22px;padding:26px;box-shadow:0 16px 36px rgba(15,23,42,.22);margin-bottom:18px;border:1px solid rgba(198,146,45,.3)}
     .shop-head{display:flex;align-items:center;gap:14px}
-    .logo-badge{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0}
-    .shop-head h1{margin:0;font-size:24px}
-    .shop-head p{margin:4px 0 0;color:#ccfbf1;font-size:13px}
-    .shop-meta{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.18);display:grid;gap:6px;font-size:13px;color:#e6fffa}
-    .card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 4px 16px rgba(15,23,42,.05);margin-bottom:16px}
-    .card h2{margin:0 0 14px;font-size:17px;color:#0f3d3e}
+    .logo-badge{width:58px;height:58px;border-radius:16px;background:rgba(198,146,45,.2);border:1px solid rgba(198,146,45,.45);color:#f5d58c;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0}
+    .shop-head h1{margin:0;font-size:24px;letter-spacing:-.02em}
+    .shop-head p{margin:4px 0 0;color:#cbd5e1;font-size:13px}
+    .shop-meta{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);display:grid;gap:6px;font-size:13px;color:#e2e8f0}
+    .card{background:#fff;border:1px solid #e4e8f0;border-radius:18px;padding:20px;box-shadow:0 4px 16px rgba(15,23,42,.05);margin-bottom:16px}
+    .card h2{margin:0 0 14px;font-size:17px;color:#0f172a}
     .search-row{display:flex;gap:8px}
     .search-row input{flex:1;padding:12px 14px;border:1px solid #cbd5e1;border-radius:11px;font:inherit}
-    .btn{background:#0f766e;color:#fff;border:0;padding:12px 18px;border-radius:11px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+    .btn{background:#0f172a;color:#f5d58c;border:0;padding:12px 18px;border-radius:11px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     .info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-    .info-item{background:#f8fafc;border:1px solid #edf2f7;border-radius:12px;padding:12px}
+    .info-item{background:#f8fafc;border:1px solid #edf1f7;border-radius:12px;padding:12px}
     .info-item small{display:block;color:#64748b;font-size:12px;margin-bottom:4px}
     .info-item strong{font-size:15px;color:#0f172a}
-    .status-banner{display:inline-flex;align-items:center;gap:8px;background:#ccfbf1;color:#115e59;padding:8px 14px;border-radius:999px;font-weight:700;font-size:14px;margin-bottom:14px}
+    .status-banner{display:inline-flex;align-items:center;gap:8px;background:#fdf6e7;border:1px solid #f3dfba;color:#a8781f;padding:8px 14px;border-radius:999px;font-weight:700;font-size:14px;margin-bottom:14px}
     .steps{display:grid;gap:12px}
-    .step{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc}
-    .step.done{background:#f0fdfa;border-color:#5eead4}
-    .step.active{background:#0f766e;border-color:#0f766e;color:#fff;box-shadow:0 8px 20px rgba(15,118,110,.25)}
+    .step{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;border:1px solid #e4e8f0;background:#f8fafc}
+    .step.done{background:#f0fdf4;border-color:#86efac}
+    .step.active{background:linear-gradient(135deg,#0f172a,#1e293b);border-color:#c6922d;color:#fff;box-shadow:0 10px 24px rgba(15,23,42,.22)}
     .step-icon{width:40px;height:40px;border-radius:12px;background:#e2e8f0;color:#475569;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex-shrink:0}
-    .step.done .step-icon{background:#0f766e;color:#fff}
-    .step.active .step-icon{background:#fff;color:#0f766e}
+    .step.done .step-icon{background:#15803d;color:#fff}
+    .step.active .step-icon{background:#c6922d;color:#fff}
     .step-body{flex:1}
     .step-title{font-weight:700;font-size:15px}
     .step-sub{font-size:12px;opacity:.85;margin-top:3px}
-    .step-badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(15,118,110,.12);color:#0f766e}
-    .step.active .step-badge{background:rgba(255,255,255,.22);color:#fff}
+    .step-badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#eef2f7;color:#334155}
+    .step.active .step-badge{background:rgba(198,146,45,.25);color:#f5d58c}
     .note-box{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px}
-    .watermark{text-align:center;padding:18px 12px 24px;color:#475569;font-size:13px;border-top:1px solid #e2e8f0;background:#fff}
-    .watermark strong{color:#0f766e}
+    .watermark{text-align:center;padding:18px 12px 24px;color:#475569;font-size:13px;border-top:1px solid #e4e8f0;background:#fff}
+    .watermark strong{color:#a8781f}
     @media(max-width:520px){.info-grid{grid-template-columns:1fr}}
   </style>
 </head>
@@ -188,8 +188,17 @@ module.exports = async function handler(req, res) {
     `)}
   </div>
   <footer class="watermark">
-    ${esc(shop.shop_name)} · ${esc(shop.phone)} · ${esc(shop.location)}<br>
-    <span><strong>Developed by AUMIF Developer</strong></span>
+    <strong>Developed by AUMIF Developer</strong><br>
+    <div style="display:inline-flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap;justify-content:center">
+      <a href="tel:+923076996384" style="display:inline-flex;align-items:center;gap:5px;color:#0f172a;text-decoration:none;font-weight:700;background:#f1f5f9;padding:5px 11px;border-radius:999px;font-size:12.5px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        +923076996384
+      </a>
+      <a href="https://wa.me/923076996384" target="_blank" style="display:inline-flex;align-items:center;gap:5px;color:#15803d;text-decoration:none;font-weight:700;background:#dcfce7;padding:5px 11px;border-radius:999px;font-size:12.5px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#16a34a"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.05 0C5.5 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.33-1.66a11.84 11.84 0 0 0 5.71 1.46h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.42-8.43zM12.05 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.85 9.85 0 0 1-1.51-5.27c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.89 7c0 5.45-4.44 9.9-9.88 9.9zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
+        WhatsApp
+      </a>
+    </div>
   </footer>
 </body>
 </html>`;
